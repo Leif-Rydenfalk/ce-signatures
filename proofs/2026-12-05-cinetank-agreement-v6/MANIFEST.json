@@ -1,0 +1,24 @@
+{
+  "proof_id": "2026-12-05-cinetank-agreement-v6",
+  "document_title": "CineTank v1 Service Agreement v6 (Fully Executed)",
+  "filename": "CineTank-agreement-v6-FULLY-EXECUTED-2026-12-05.pdf",
+  "sha256": "484f20c20a46e29eeb04bad39f6dec9db88035c8392a27486fc460f6c3dfdeeb",
+  "size_bytes": 3016147,
+  "signer": {
+    "name": "Leif Adamec Rydenfalk",
+    "entity": "Leif Adamec Rydenfalk (enskild firma, Sweden)",
+    "vat": "SE071231779101",
+    "public_key": "keys/leif-rydenfalk-ed25519.pub",
+    "algorithm": "Ed25519"
+  },
+  "counterparty": "NexoTech LLC (signed 2026-12-05)",
+  "signed_at_utc": "2026-12-05T17:09:15Z",
+  "proofs": {
+    "sha256_file": "document.sha256",
+    "ed25519_sig": "document.pdf.ed25519.sig",
+    "rfc3161_query": "document.tsq",
+    "rfc3161_digicert": "digicert.tsr",
+    "rfc3161_freetsa": "freetsa.tsr",
+    "bitcoin_opentimestamps": "document.pdf.ots"
+  }
+}
