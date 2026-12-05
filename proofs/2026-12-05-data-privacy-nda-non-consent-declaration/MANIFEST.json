@@ -1,0 +1,24 @@
+{
+  "proof_id": "2026-12-05-data-privacy-nda-non-consent-declaration",
+  "document_title": "Data Privacy & NDA Non-Consent Declaration",
+  "filename": "data-privacy-non-consent-declaration-SIGNED-2026-12-05.pdf",
+  "sha256": "2694e2e72069cdcdca4a82bef2497ca800c8f93955869082921aee46de8d9adb",
+  "size_bytes": 25066,
+  "signer": {
+    "name": "Leif Adamec Rydenfalk",
+    "entity": "Leif Adamec Rydenfalk (enskild firma, Sweden)",
+    "vat": "SE071231779101",
+    "public_key": "keys/leif-rydenfalk-ed25519.pub",
+    "algorithm": "Ed25519"
+  },
+  "counterparty": "Public Notice (Google LLC / Third-Party AI Providers)",
+  "signed_at_utc": "2026-12-05T22:31:01Z",
+  "proofs": {
+    "sha256_file": "document.sha256",
+    "ed25519_sig": "document.pdf.ed25519.sig",
+    "rfc3161_query": "document.tsq",
+    "rfc3161_digicert": "digicert.tsr",
+    "rfc3161_freetsa": "freetsa.tsr",
+    "bitcoin_opentimestamps": "document.pdf.ots"
+  }
+}
