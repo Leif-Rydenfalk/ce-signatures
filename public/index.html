@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ce-signatures · Cryptographic PDF Signing &amp; Verification</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0f17'/%3E%3Ctext x='16' y='22' font-size='18' text-anchor='middle' fill='%2338bdf8'%3E%E2%97%88%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">◈</span>
+        <span class="brand-name">ce-signatures</span>
+        <span class="brand-tag">Ed25519 · RFC 3161 · Bitcoin OTS</span>
+      </div>
+      <nav class="tabs" role="tablist">
+        <button id="tab-sign" class="tab active" role="tab" aria-selected="true" data-tab="sign">
+          Sign PDF
+        </button>
+        <button id="tab-verify" class="tab" role="tab" aria-selected="false" data-tab="verify">
+          Verify PDF
+        </button>
+      </nav>
+    </div>
+    <div class="topbar-right">
+      <span id="key-pill" class="pill pill-neutral" title="Active Ed25519 Signer Public Key">
+        <span class="dot"></span>
+        <span id="key-pill-text">Loading key…</span>
+      </span>
+      <a id="github-ledger-link" class="pill pill-link" href="https://github.com/Leif-Rydenfalk/ce-signatures" target="_blank" rel="noopener">
+        GitHub Ledger ↗
+      </a>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- ==================== SIGN TAB ==================== -->
+    <section id="panel-sign" class="panel active" role="tabpanel">
+      <div class="sign-layout">
+        <!-- Left: PDF Viewer & Placement Stage -->
+        <div class="viewer-col">
+          <div id="pdf-dropzone" class="dropzone">
+            <div class="dropzone-inner">
+              <div class="drop-icon">📄</div>
+              <h2>Drop any PDF here to sign</h2>
+              <p>Open any contract, NDA, or invoice. Draw your signature or load your saved signature, drag &amp; resize onto any page, and cryptographically anchor it.</p>
+              <label class="btn btn-primary" for="pdf-file-input">Choose PDF File</label>
+              <input id="pdf-file-input" type="file" accept="application/pdf,.pdf" hidden />
+            </div>
+          </div>
+
+          <div id="pdf-workspace" class="pdf-workspace hidden">
+            <div class="pdf-toolbar">
+              <div class="toolbar-group">
+                <span id="pdf-filename" class="filename-badge">document.pdf</span>
+                <label class="btn btn-ghost btn-sm" for="pdf-file-input">Change PDF</label>
+              </div>
+              <div class="toolbar-group">
+                <button id="btn-prev-page" class="btn btn-ghost btn-sm" type="button" title="Previous Page">← Prev</button>
+                <span id="page-indicator" class="page-indicator">Page 1 / 1</span>
+                <button id="btn-next-page" class="btn btn-ghost btn-sm" type="button" title="Next Page">Next →</button>
+              </div>
+              <div class="toolbar-group">
+                <button id="btn-zoom-out" class="btn btn-ghost btn-sm" type="button" title="Zoom Out">−</button>
+                <span id="zoom-indicator" class="zoom-indicator">100%</span>
+                <button id="btn-zoom-in" class="btn btn-ghost btn-sm" type="button" title="Zoom In">+</button>
+                <button id="btn-add-placement" class="btn btn-secondary btn-sm" type="button" title="Place signature on this page">+ Place Here</button>
+              </div>
+            </div>
+
+            <div class="pdf-scroll-area">
+              <div id="pdf-stage" class="pdf-stage">
+                <canvas id="pdf-canvas"></canvas>
+                <div id="overlay-layer" class="overlay-layer"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Signature Pad & Anchor Controls -->
+        <aside class="controls-col">
+          <div class="card">
+            <div class="card-header">
+              <h3>1. Handwritten Signature</h3>
+              <div class="ink-swatches" aria-label="Ink color">
+                <button class="swatch active" data-color="#0f172a" style="background:#0f172a" title="Obsidian Ink"></button>
+                <button class="swatch" data-color="#1d4ed8" style="background:#1d4ed8" title="Royal Blue Ink"></button>
+                <button class="swatch" data-color="#000000" style="background:#000000" title="Pure Black"></button>
+              </div>
+            </div>
+
+            <div class="sig-pad-wrap">
+              <canvas id="sig-canvas" width="600" height="190"></canvas>
+              <div id="sig-pad-hint" class="sig-pad-hint">Draw signature here (trackpad, touch, or mouse)</div>
+            </div>
+
+            <div class="btn-row">
+              <button id="btn-use-saved" class="btn btn-accent btn-sm" type="button">Use saved signature</button>
+              <button id="btn-undo-sig" class="btn btn-ghost btn-sm" type="button">Undo</button>
+              <button id="btn-clear-sig" class="btn btn-ghost btn-sm" type="button">Clear</button>
+              <button id="btn-save-sig" class="btn btn-ghost btn-sm" type="button" title="Save drawn signature as default">Save</button>
+            </div>
+            <div id="sig-status" class="subtle-status">Ready — draw above or click "Use saved signature".</div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>2. Date &amp; Document Details</h3>
+            </div>
+            <div class="form-row checkbox-row">
+              <label class="checkbox-label">
+                <input id="chk-include-date" type="checkbox" checked />
+                <span>Include auto-date stamp</span>
+              </label>
+              <input id="input-date" type="text" class="input input-sm" value="" placeholder="YYYY-MM-DD" />
+            </div>
+            <div class="form-group">
+              <label for="input-title">Document Title</label>
+              <input id="input-title" type="text" class="input" placeholder="e.g. CineTank Service Agreement v6" />
+            </div>
+            <div class="form-group">
+              <label for="input-counterparty">Counterparty (optional)</label>
+              <input id="input-counterparty" type="text" class="input" placeholder="e.g. NexoTech LLC" />
+            </div>
+            <div id="placements-summary" class="subtle-status">
+              No PDF loaded yet.
+            </div>
+          </div>
+
+          <div class="card anchor-card">
+            <div class="card-header">
+              <h3>3. Cryptographic Anchor</h3>
+            </div>
+            <ul class="proof-checklist">
+              <li><span class="check-icon">◆</span> Embeds signature, date &amp; ledger footer into PDF</li>
+              <li><span class="check-icon">◆</span> Signs exact PDF bytes with Leif's Ed25519 key</li>
+              <li><span class="check-icon">◆</span> Independent RFC 3161 TSA (DigiCert + FreeTSA)</li>
+              <li><span class="check-icon">◆</span> Bitcoin blockchain anchor (OpenTimestamps .ots)</li>
+              <li><span class="check-icon">◆</span> Publishes zero-PII proof to public GitHub ledger</li>
+            </ul>
+
+            <button id="btn-sign-anchor" class="btn btn-primary btn-lg btn-block" type="button" disabled>
+              Sign &amp; Anchor to Crypto Ledger
+            </button>
+
+            <div id="sign-progress" class="sign-progress hidden">
+              <div class="spinner"></div>
+              <span id="sign-progress-text">Signing PDF &amp; anchoring to DigiCert, FreeTSA, Bitcoin OTS &amp; GitHub…</span>
+            </div>
+
+            <div id="sign-error" class="alert alert-error hidden"></div>
+          </div>
+
+          <div id="sign-result" class="card result-card hidden">
+            <div class="result-badge">✓ SIGNED &amp; ANCHORED</div>
+            <div class="result-meta">
+              <div><strong>Proof ID:</strong> <code id="res-proof-id"></code></div>
+              <div><strong>SHA-256:</strong> <code id="res-sha256" class="mono-break"></code></div>
+              <div><strong>UTC Time:</strong> <span id="res-time"></span></div>
+            </div>
+            <div id="res-checks" class="mini-checks"></div>
+            <div class="btn-row result-actions">
+              <a id="res-download" class="btn btn-primary btn-sm" href="#" download>Download Signed PDF</a>
+              <a id="res-github" class="btn btn-secondary btn-sm" href="#" target="_blank" rel="noopener">View GitHub Proof ↗</a>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== VERIFY TAB ==================== -->
+    <section id="panel-verify" class="panel" role="tabpanel">
+      <div class="verify-container">
+        <div id="verify-dropzone" class="dropzone verify-dropzone">
+          <div class="dropzone-inner">
+            <div class="drop-icon">🛡️</div>
+            <h2>Verify any PDF against the Crypto Ledger</h2>
+            <p>Drop any signed PDF to verify its SHA-256 digest, Leif's Ed25519 signature, DigiCert &amp; FreeTSA RFC 3161 timestamps, and Bitcoin OpenTimestamps commitment.</p>
+            <label class="btn btn-primary" for="verify-file-input">Select PDF to Verify</label>
+            <input id="verify-file-input" type="file" accept="application/pdf,.pdf" hidden />
+          </div>
+        </div>
+
+        <div id="verify-loading" class="verify-loading hidden">
+          <div class="spinner"></div>
+          <span>Running cryptographic verification (SHA-256 · Ed25519 · RFC 3161 · Bitcoin OTS)…</span>
+        </div>
+
+        <div id="verify-report" class="verify-report hidden">
+          <div id="verdict-banner" class="verdict-banner">
+            <div id="verdict-icon" class="verdict-icon">✓</div>
+            <div class="verdict-text">
+              <h2 id="verdict-title">VERIFIED</h2>
+              <p id="verdict-reason"></p>
+            </div>
+            <a id="verdict-github" class="btn btn-ghost btn-sm hidden" href="#" target="_blank" rel="noopener">Public Proof ↗</a>
+          </div>
+
+          <div class="verify-meta-grid">
+            <div class="meta-box">
+              <span class="meta-label">Uploaded File</span>
+              <strong id="ver-filename">—</strong>
+            </div>
+            <div class="meta-box">
+              <span class="meta-label">Proof ID</span>
+              <code id="ver-proof-id">—</code>
+            </div>
+            <div class="meta-box">
+              <span class="meta-label">Signed At (UTC)</span>
+              <strong id="ver-signed-at">—</strong>
+            </div>
+            <div class="meta-box meta-box-wide">
+              <span class="meta-label">SHA-256 Digest</span>
+              <code id="ver-sha256" class="mono-break">—</code>
+            </div>
+          </div>
+
+          <div id="verify-checks-grid" class="verify-checks-grid"></div>
+        </div>
+
+        <div class="card ledger-card">
+          <div class="card-header">
+            <h3>Public Cryptographic Ledger</h3>
+            <span id="ledger-count" class="subtle-status">Loading…</span>
+          </div>
+          <div id="ledger-list" class="ledger-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

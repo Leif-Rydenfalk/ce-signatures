@@ -1,0 +1,15 @@
+{
+  "name": "ce-signatures",
+  "version": "1.0.0",
+  "description": "Browser PDF signing & cryptographic verification ledger (Ed25519 + RFC 3161 + Bitcoin OpenTimestamps)",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server/index.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^4.10.38"
+  }
+}

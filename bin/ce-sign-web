@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+REPO_DIR="/home/asdfghj/dev/ce-signatures"
+SERVICE="ce-sign-web.service"
+PORT="${PORT:-8895}"
+HOST="${HOST:-127.0.0.1}"
+
+usage() {
+  cat <<EOF
+ce-sign-web — Cryptographic PDF Signing & Verification Web App
+(Ed25519 + DigiCert/FreeTSA RFC 3161 + Bitcoin OpenTimestamps + GitHub Ledger)
+
+Usage:
+  ce-sign-web [serve]        Start web server in foreground (default HOST=127.0.0.1 PORT=8895)
+  ce-sign-web start          Start systemd user service ($SERVICE)
+  ce-sign-web stop           Stop systemd user service
+  ce-sign-web restart        Restart systemd user service
+  ce-sign-web status         Show systemd service & health status
+  ce-sign-web url            Print live web app URL
+  ce-sign-web verify <pdf>   Verify a PDF against the public ce-signatures ledger
+  ce-sign-web --help         Show this help
+EOF
+}
+
+cmd="${1:-serve}"
+case "$cmd" in
+  -h|--help|help)
+    usage
+    ;;
+  serve)
+    shift || true
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --port) PORT="$2"; shift 2 ;;
+        --host) HOST="$2"; shift 2 ;;
+        *) shift ;;
+      esac
+    done
+    exec env HOST="$HOST" PORT="$PORT" /home/asdfghj/.local/bin/node "$REPO_DIR/server/index.mjs"
+    ;;
+  start|stop|restart)
+    systemctl --user "$cmd" "$SERVICE"
+    if [ "$cmd" != "stop" ]; then
+      echo "Live URL: http://$HOST:$PORT"
+    fi
+    ;;
+  status)
+    systemctl --user status "$SERVICE" --no-pager || true
+    echo ""
+    curl -fsS "http://$HOST:$PORT/api/health" 2>/dev/null && echo "" || echo "Health check unreachable at http://$HOST:$PORT"
+    ;;
+  url)
+    echo "http://$HOST:$PORT"
+    ;;
+  verify)
+    pdf="${2:?Usage: ce-sign-web verify /path/to/file.pdf}"
+    /home/asdfghj/.local/bin/node --input-type=module -e '
+      import fs from "node:fs";
+      import { verifyPdfAgainstLedger } from "/home/asdfghj/dev/ce-signatures/server/crypto-ledger.mjs";
+      const pdf = fs.readFileSync(process.argv[1]);
+      const res = await verifyPdfAgainstLedger(pdf);
+      console.log(JSON.stringify(res, null, 2));
+      process.exit(res.verified ? 0 : 1);
+    ' "$pdf"
+    ;;
+  *)
+    echo "Unknown command: $cmd" >&2
+    usage >&2
+    exit 2
+    ;;
+esac
